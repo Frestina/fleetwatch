@@ -47,7 +47,7 @@ Usage: fleetwatch [--json [--max-age SECONDS | --since EPOCH]] [LABEL...]
        fleetwatch --uninstall
 
 --json adds a "view" to each machine: its status (ok, warn, bad), the
-issues behind it and the table's display text. The bar widget shows that, so
+issues behind it, the table's display text, and its RAM and disk sizes. The bar widget shows that, so
 the rules for what counts as a problem live only here.
 
 --max-age reuses the last full --json result if it is younger than SECONDS.
@@ -136,6 +136,9 @@ kv cpus "$(nproc)"
 kv mem_pct "$(awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{printf "%d", (t-a)*100/t}' /proc/meminfo)"
 kv disk_pct "$(df -P / | awk 'NR==2{sub("%","",$5); print $5}')"
 kv disk_free "$(df -Ph / | awk 'NR==2{print $4}')"
+kv disk_size "$(df -Ph / | awk 'NR==2{print $2}')"
+kv mem_total "$(awk '/^MemTotal/{print $2}' /proc/meminfo)"
+kv mem_avail "$(awk '/^MemAvailable/{print $2}' /proc/meminfo)"
 
 runtime="/run/user/$(id -u)"
 if [ -d "$runtime" ]; then
@@ -535,6 +538,9 @@ APT_UPDATE = re.compile(rf"(?P<name>[\w@.+:-]+)/\S+ (?P<new>{VERSION}) \S+ \[upg
 REBOOT_PACKAGES = re.compile(r"linux(-lts|-zen|-hardened|-rt|-rpi\S*)?|linux-image-\S+|raspberrypi-kernel|"
                              r"linux-firmware(-\S+)?|(amd|intel)-ucode|(amd64|intel)-microcode|"
                              r"nvidia(-open)?(-dkms)?|nvidia-(utils|driver)|systemd|glibc|libc6")
+# Sizes as the collector sends them: /proc/meminfo's KiB, and df -h's "1.8T".
+KIB = re.compile(r"[0-9]+")
+SIZE = re.compile(r"[0-9]+(\.[0-9]+)?[KMGTPE]?")
 # How many the popup lists for one machine; --updates has the rest.
 UPDATES_SHOWN = 8
 
@@ -700,6 +706,29 @@ def updates_view(m):
             "summary": " · ".join(summary)}
 
 
+def human(kib):
+    """KiB the way df -h writes a size: powers of 1024, one decimal under 10."""
+    n = float(kib)
+    for unit in "KMGTP":
+        if n < 1024 or unit == "P":
+            return f"{n:.1f}{unit}" if n < 10 else f"{n:.0f}{unit}"
+        n /= 1024
+
+
+def sizes_view(m):
+    """The popup's line of how big a machine is: its RAM and disk /, each with
+    what is free (for RAM, what it could still hand out). A part the machine
+    didn't send, or sent as something else, is left out."""
+    parts = []
+    total, avail = m.get("mem_total", ""), m.get("mem_avail", "")
+    if KIB.fullmatch(total) and KIB.fullmatch(avail) and int(total):
+        parts.append(f"{human(total)} RAM ({human(avail)} free)")
+    size, free = m.get("disk_size", ""), m.get("disk_free", "")
+    if SIZE.fullmatch(size) and SIZE.fullmatch(free):
+        parts.append(f"{size} disk ({free} free)")
+    return " · ".join(parts)
+
+
 def agent_cell(m):
     # This machine: is its agent up and unlocked? Others: is there a live
     # agent forwarded in by an ssh session right now?
@@ -739,7 +768,7 @@ def assess(m, config, dismissed=(), quieted=()):
     worst = max((RANK.get(i["severity"], 0) for i in issues), default=0)
     status = {2: "bad", 1: "warn", 0: "ok"}[worst]
     return {"cells": row, "details": details, "issues": issues, "status": status,
-            "warnings": warnings, "updates": updates_view(m)}
+            "warnings": warnings, "updates": updates_view(m), "sizes": sizes_view(m)}
 
 
 # --- rendering ----------------------------------------------------------------
@@ -804,7 +833,7 @@ def render_updates(machines):
 def json_report(machines, config):
     cols = headers(config)
     for m, v in zip(machines, assess_all(machines, config)):
-        m["view"] = {"status": v["status"], "issues": v["issues"], "updates": v["updates"],
+        m["view"] = {"status": v["status"], "issues": v["issues"], "updates": v["updates"], "sizes": v["sizes"],
                      "columns": {h: {"text": t, "style": st} for h, (t, st) in zip(cols, v["cells"])}}
     return json.dumps(machines, indent=2)
 

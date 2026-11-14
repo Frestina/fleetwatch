@@ -114,11 +114,14 @@ Two parts with one rule: `bin/fleetwatch` decides, `Fleetwatch.qml` displays.
   monitor shares one check. A watch only takes on an existing file, so the
   watchers get their paths after the first successful check, by which time
   the script has created all four.
-- A machine's stats line has an arrow when it has updates to list. It sets
+- A machine's stats line has an arrow when it has sizes or updates to list.
+  The first line under it is `view.sizes` (`sizes_view()`: RAM from
+  `mem_total` and `mem_avail` in KiB, disk `/` from df's `disk_size` and
+  `disk_free`); a part that doesn't parse is left out. The arrow sets
   `expandedLabel`, held on the root so a refresh keeps the list open and one
-  machine shows at a time; closing the popup clears it. The arrow, the terminal
-  and agent buttons under the list sit above the row's ssh `MouseArea`, so they
-  don't open ssh. One repeater shows `list` then `held`, and the first held
+  machine shows at a time; closing the popup clears it. The arrow, and the
+  terminal and agent buttons under the list (shown only with updates), sit
+  above the row's ssh `MouseArea`, so they don't open ssh. One repeater shows `list` then `held`, and the first held
   row carries the "Held back on purpose" heading. The terminal button runs
   `--updates <label>` through `less`, the agent button `--ask-agent <label>`
   with `view.updates.issue`. The caption before the uptime takes the UPDATED

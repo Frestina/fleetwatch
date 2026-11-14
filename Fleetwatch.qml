@@ -461,7 +461,9 @@ Panel {
             readonly property var updates: modelData.view ? modelData.view.updates : null
             readonly property bool hasUpdates: !!updates && updates.list.length + updates.held.length > 0
             readonly property int moreUpdates: updates ? updates.more + updates.held_more : 0
-            readonly property bool expanded: hasUpdates && root.expandedLabel === modelData.label
+            readonly property string sizes: modelData.view && modelData.view.sizes ? modelData.view.sizes : ""
+            readonly property bool expandable: hasUpdates || sizes !== ""
+            readonly property bool expanded: expandable && root.expandedLabel === modelData.label
 
             width: content.width
             implicitHeight: rowColumn.implicitHeight + Style.space(12)
@@ -535,9 +537,10 @@ Panel {
                 }
 
                 PanelActionButton {
-                  visible: machineRow.hasUpdates
+                  visible: machineRow.expandable
                   iconText: machineRow.expanded ? "󰅃" : "󰅀"
-                  tooltipText: machineRow.expanded ? "Hide the pending updates" : "Show the pending updates"
+                  tooltipText: machineRow.expanded ? "Hide the details"
+                    : machineRow.hasUpdates ? "Show RAM, disk and pending updates" : "Show RAM and disk"
                   size: Style.space(16)
                   fontSize: Style.font.caption
                   foreground: root.barForeground
@@ -546,12 +549,25 @@ Panel {
                 }
               }
 
-              // ---------- Pending updates, the arrow above opens them ----------
+              // ---------- Sizes and pending updates, the arrow above opens them ----------
               Column {
                 id: updateList
                 visible: machineRow.expanded
                 width: parent.width
                 spacing: Style.space(2)
+
+                Text {
+                  visible: machineRow.sizes !== ""
+                  width: parent.width
+                  leftPadding: Style.space(16)
+                  bottomPadding: machineRow.hasUpdates ? Style.space(4) : 0
+                  textFormat: Text.PlainText
+                  text: machineRow.sizes
+                  color: root.dim(0.6)
+                  font.family: root.bar.fontFamily
+                  font.pixelSize: Style.font.caption
+                  elide: Text.ElideRight
+                }
 
                 // The held ones come last, under a heading of their own.
                 Repeater {
@@ -619,6 +635,7 @@ Panel {
                 }
 
                 RowLayout {
+                  visible: machineRow.hasUpdates
                   width: parent.width
                   spacing: Style.space(4)
 

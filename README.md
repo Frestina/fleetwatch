@@ -30,8 +30,9 @@ editor, can hand the setup to your coding agent, and uninstalls the plugin.
 
 ## Ask your agent
 
-When a machine has updates pending, the arrow at the end of its stats line
-lists them under it with their versions, those that usually want a reboot
+The arrow at the end of a machine's stats line shows how much RAM and disk
+it has and how much of each is free. When it has updates pending, it also
+lists them under that with their versions, those that usually want a reboot
 first and the ones you hold back after them, and the agent button there asks
 whether to update now or wait. A long list shows the first 8, and the terminal
 button there, or `fleetwatch --updates <label>`, shows the rest.

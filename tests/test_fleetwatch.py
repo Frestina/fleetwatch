@@ -33,7 +33,8 @@ fleetwatch = load()
 HEALTHY = {
     "label": "desktop", "target": "desktop.lan", "hostname": "desktop", "local": False,
     "uptime_s": "90000", "load": "0.5", "cpus": "8", "mem_pct": "40",
-    "disk_pct": "42", "disk_free": "137G", "reboot": "0", "updates": "0",
+    "disk_pct": "42", "disk_free": "137G", "disk_size": "234G", "mem_total": "16252928",
+    "mem_avail": "9752000", "reboot": "0", "updates": "0",
     "failed": "", "failed_user": "", "crashes": "[]",
 }
 
@@ -638,11 +639,23 @@ class PendingUpdates(unittest.TestCase):
         self.assertTrue(v["issue"].startswith("pending updates: p0 1 -> 2, p1 1 -> 2"))
         self.assertTrue(v["issue"].endswith(", +3 more"))
 
+    def test_sizes_read_like_df(self):
+        self.assertEqual([fleetwatch.human(k) for k in ("512", "7340032", "16252928", "1073741824")],
+                         ["512K", "7.0G", "16G", "1.0T"])
+        self.assertEqual(fleetwatch.sizes_view(HEALTHY), "16G RAM (9.3G free) · 234G disk (137G free)")
+
+    def test_a_size_the_machine_did_not_send_is_left_out(self):
+        self.assertEqual(fleetwatch.sizes_view({**HEALTHY, "mem_total": "", "disk_size": "1.8T"}),
+                         "1.8T disk (137G free)")
+        self.assertEqual(fleetwatch.sizes_view({**HEALTHY, "mem_avail": "²", "disk_size": "1T\x1b[31m"}), "")
+        self.assertEqual(fleetwatch.sizes_view({"error": "No route to host"}), "")
+
     def test_the_view_reaches_the_json(self):
         [m] = json.loads(fleetwatch.json_report([{**HEALTHY, "updates": "1", "updates_list": "a 1 -> 2"}], {}))
         self.assertEqual(m["view"]["updates"], {"list": [{"name": "a", "old": "1", "new": "2", "tag": "", "held": False}],
                                                 "more": 0, "held": [], "held_more": 0,
                                                 "issue": "pending updates: a 1 -> 2", "summary": "1 updates"})
+        self.assertEqual(m["view"]["sizes"], "16G RAM (9.3G free) · 234G disk (137G free)")
 
     def printed(self, *machines):
         out = io.StringIO()
@@ -871,6 +884,7 @@ class EndToEnd(unittest.TestCase):
         [m] = json.loads(p.stdout)
         self.assertTrue(m["local"])
         self.assertEqual(sorted(files), ["hosts", "watch/config.toml"])
+        self.assertRegex(m["view"]["sizes"], r"^\S+ RAM \(\S+ free\) · \S+ disk \(\S+ free\)$")
 
     def test_empty_hosts_file_explains_itself(self):
         p = self.run_cli("--json", "--max-age", "60", hosts="# nothing yet\n")
