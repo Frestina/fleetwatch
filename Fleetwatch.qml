@@ -349,7 +349,9 @@ Panel {
     Component.onCompleted: {
       if (hasLabel) button.labelText = Qt.binding(function() { return button.countText })
     }
-    slotSize: Style.bar.iconSlot * (countText !== "" ? 1.1 + 0.5 * countText.length : 1)
+    // A label widens the button by its own width; only a count in text needs
+    // the wider slot.
+    slotSize: Style.bar.iconSlot * (countText !== "" && !hasLabel ? 1.1 + 0.5 * countText.length : 1)
     active: root.urgent
     // Dim while only this machine is listed; with others it stays in full.
     dimmed: !root.hasRemote && !root.urgent && root.needAttention.length === 0 && root.error === ""
