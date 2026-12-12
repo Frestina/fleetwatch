@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Bar widget for the bundled `fleetwatch` command (bin/fleetwatch). That command
@@ -35,6 +36,9 @@ Panel {
   property int procExitCode: 0
   // A refresh-now that arrived mid-run (Unix seconds), replayed once it ends.
   property real pendingSince: 0
+  // Panel, unlike BarWidget, does not lift the bar's orientation; a left or
+  // right bar is too narrow for the count beside the glyph.
+  readonly property bool vertical: bar ? bar.vertical : false
 
   readonly property string command: decodeURIComponent(Qt.resolvedUrl("bin/fleetwatch").toString().replace(/^file:\/\//, ""))
   // Matches HOSTS_FILE and CONFIG_FILE in bin/fleetwatch, which creates both on first run.
@@ -68,7 +72,7 @@ Panel {
 
   // Warnings in the theme's orange (or yellow), which the shell's palette
   // lacks; its accent can be any hue, red included.
-  property color warnColor: Color.accent
+  property color warnColor: Commons.Color.accent
 
   readonly property string statusText: {
     if (loading && machines.length === 0) return "Checking…"
@@ -196,7 +200,7 @@ Panel {
   }
 
   function statusColor(status) {
-    if (status === "bad") return Color.urgent
+    if (status === "bad") return Commons.Color.urgent
     if (status === "warn") return root.warnColor
     return root.dim(0.35)
   }
@@ -208,7 +212,7 @@ Panel {
       var match = line.match(/^\s*([A-Za-z0-9_-]+)\s*=\s*["']?(#[0-9A-Fa-f]{6})/)
       if (match) found[match[1]] = match[2]
     })
-    root.warnColor = found.orange || found.yellow || found.color3 || Color.accent
+    root.warnColor = found.orange || found.yellow || found.color3 || Commons.Color.accent
   }
 
   function column(machine, name) {
@@ -269,7 +273,7 @@ Panel {
 
   FileView {
     id: themeColors
-    path: Color.currentThemePath + "/colors.toml"
+    path: Commons.Color.currentThemePath + "/colors.toml"
     printErrors: false
     onLoaded: root.loadWarnColor(text())
     onLoadFailed: root.loadWarnColor("")
@@ -278,7 +282,7 @@ Panel {
   // A theme switch reaches the shell's palette over IPC, without a file
   // change to watch; read the new theme when the palette changes.
   Connections {
-    target: Color
+    target: Commons.Color
     function onAccentChanged() { themeColors.reload() }
     function onUrgentChanged() { themeColors.reload() }
     function onBackgroundChanged() { themeColors.reload() }
@@ -338,7 +342,7 @@ Panel {
     // it. An older shell has no labelText, and draws text at its own size,
     // so there the count stays in text. Assigning labelText where it does
     // not exist would fail the whole icon, hence the check.
-    readonly property string countText: root.needAttention.length > 0 && !vertical
+    readonly property string countText: root.needAttention.length > 0 && !root.vertical
       ? String(root.needAttention.length) : ""
     readonly property bool hasLabel: "labelText" in button
     text: countText !== "" && !hasLabel ? "󰒋 " + countText : "󰒋"
@@ -388,7 +392,7 @@ Panel {
 
           Text {
             text: "󰒋"
-            color: root.urgent ? Color.urgent : root.needAttention.length > 0 ? root.warnColor : root.barForeground
+            color: root.urgent ? Commons.Color.urgent : root.needAttention.length > 0 ? root.warnColor : root.barForeground
             font.family: root.bar.fontFamily
             font.pixelSize: Style.font.display
           }
@@ -409,7 +413,7 @@ Panel {
               textFormat: Text.PlainText
               text: (root.loading ? "Checking… " : root.statusText + (root.checkedAt
                 ? " · " + Qt.formatTime(root.checkedAt, "HH:mm") : "")).toUpperCase()
-              color: root.error !== "" ? Color.urgent : root.dim(0.6)
+              color: root.error !== "" ? Commons.Color.urgent : root.dim(0.6)
               font.family: root.bar.fontFamily
               font.pixelSize: Style.font.caption
               font.bold: true
@@ -443,7 +447,7 @@ Panel {
           textFormat: Text.PlainText
           text: root.error
           wrapMode: Text.Wrap
-          color: Color.urgent
+          color: Commons.Color.urgent
           font.family: root.bar.fontFamily
           font.pixelSize: Style.font.bodySmall
         }
@@ -683,7 +687,7 @@ Panel {
                     textFormat: Text.PlainText
                     text: "• " + issueRow.modelData.text
                     wrapMode: Text.Wrap
-                    color: issueRow.modelData.severity === "bad" ? Color.urgent
+                    color: issueRow.modelData.severity === "bad" ? Commons.Color.urgent
                       : issueRow.modelData.severity === "warn" ? root.warnColor : root.barForeground
                     font.family: root.bar.fontFamily
                     font.pixelSize: Style.font.bodySmall
