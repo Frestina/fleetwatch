@@ -1,10 +1,33 @@
 {
-  "status": "pending",
-  "input_commit": "",
-  "date": "",
-  "platform": "",
-  "omarchy_version": "",
-  "commands": [],
-  "results": [],
-  "limitations": []
+  "status": "passed",
+  "input_commit": "e11606d559f127443d1eddd575adf8937c6a2af4",
+  "date": "2026-12-16",
+  "platform": "Arch Linux with Omarchy 4.6.1-1 (Hyprland), the plugin linked from this checkout, one 2560x1600 laptop screen at scale 2; watched machines with pacman, yay and apt",
+  "omarchy_version": "4.6.1-1",
+  "commands": [
+    "./tests/run",
+    "omarchy plugin validate .",
+    "bin/fleetwatch",
+    "bin/fleetwatch --updates",
+    "bin/fleetwatch with XDG_CONFIG_HOME, XDG_CACHE_HOME and XDG_STATE_HOME in a throwaway folder: no hosts file, an empty one, a line without a target, and a machine at an unreachable address (192.0.2.1)",
+    "demo/run \"863,27 400x590\""
+  ],
+  "results": [
+    "./tests/run: 126 tests pass; omarchy plugin validate . exits 0.",
+    "bin/fleetwatch on four real machines: the table in 4 s, a warning for one machine's pending updates, agent states shown.",
+    "bin/fleetwatch --updates: each machine's updates, the ones that want a reboot first and tagged.",
+    "No hosts file: created with this machine, config.toml created beside it, the table shows this machine. An empty file: 'no machines listed' and the path, exit 2. A line without a target: the line named, exit 2. An unreachable machine: 'unreachable' after the connect timeout, as a warning.",
+    "Horizontal bar: the popup shows the four real machines and the warning; a machine's arrow opens its RAM and disk sizes and its update list, reboot-tagged first, with '+N more', a terminal button and an agent button.",
+    "The updates agent button starts the agent, which asks before updating. The refresh button refreshes without errors. Right-click opens the table in a terminal.",
+    "Vertical bar: the icon shows and fits; no count, as designed, with the count in the tooltip.",
+    "demo/run: preview.png retaken from the fictional machines, the held-updates count ('+2') and the updates arrow included.",
+    "Earlier on the same fleet: the popup with fictional machines, the broom included (2026-10-30); the updates list and agent button with pacman, yay and apt (2026-11-01); several monitors, reported working by the author on their desktop machine."
+  ],
+  "limitations": [
+    "Held updates listed apart were seen only with the fictional machines: no real machine had held packages on the day.",
+    "A full or filling runtime dir was seen on a real machine only in the terminal, not in the popup; the popup's warning is covered by tests.",
+    "'?' and \"couldn't check\" for a check that could not run, and the error for a report cut off partway, are covered by tests, not seen live.",
+    "Several monitors were not checked in this session (one screen); the author reports it working on their desktop machine.",
+    "Warnings on a vertical bar show only in the tooltip, not on the icon."
+  ]
 }

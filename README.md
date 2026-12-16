@@ -9,7 +9,8 @@
 <p align="center"><img alt="The Fleetwatch popup listing four machines: one fine, one with a reboot note and a crash in orange, one with a full disk and a failed unit in red, and one switched off, in orange. Each issue has an agent button, and each orange one a broom to dismiss it" src="preview.png" width="400"></p>
 
 A bar icon that shows a count when a machine needs attention and turns urgent
-when one is in trouble. It stays dim until you add machines
+when one is in trouble. A vertical bar has no room for the count, so there
+the tooltip gives it. The icon stays dim until you add machines
 besides the one you are on. It comes with a `fleetwatch` command that prints
 the same check as a table in the terminal.
 
